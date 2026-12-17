@@ -42,6 +42,7 @@ R=outputs_repro/full
   echo CHANGELOG_fairness.md
   [ -f docs/E1_ANALYSIS_PLAN.md ] && echo docs/E1_ANALYSIS_PLAN.md
   [ -f results/E1_SUMMARY.md ] && echo results/E1_SUMMARY.md
+  [ -f docs/E3_E4_ANALYSIS_PLAN.md ] && echo docs/E3_E4_ANALYSIS_PLAN.md
 } | sort -u > "$LIST"
 
 while IFS= read -r f; do
