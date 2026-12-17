@@ -7,7 +7,7 @@
 # even if the file was deleted later). Forbidden: manuscript PDFs (any *.pdf, docs/manuscript/), data (data/, raw
 # corpora, *.parquet, *.npz, *.csv.gz), weights / model files (*.pt, *.pth, *.ckpt, *.joblib, *.safetensors),
 # reconstructed specs (*SPECS_RECONSTRUCTED*), lost-spec names, outputs_repro/, any *.md other than README.md,
-# CHANGELOG_fairness.md and results/E1_SUMMARY.md, and any file larger than 5 MB.
+# CHANGELOG_fairness.md and results/E1_SUMMARY.md, docs/E1_ANALYSIS_PLAN.md, and any file larger than 5 MB.
 # Exit 0 = OK to push; exit 1 = forbidden files listed.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -15,7 +15,7 @@ BASE="${1:-origin/main}"
 git rev-parse --verify -q "$BASE" > /dev/null || { echo "base $BASE not found"; exit 2; }
 
 PATTERN='(\.pdf$|^docs/manuscript/|^data/|/raw/|\.parquet$|\.npz$|\.csv\.gz$|\.pt$|\.pth$|\.ckpt$|\.joblib$|\.safetensors$|SPECS_RECONSTRUCTED|PHASE[0-9A-Z]*_SPEC\.md$|PHASE3B_PREREGISTRATION\.md$|PROJECT_STATE\.md$|^outputs_repro/)'
-MD_OK='^(README\.md|CHANGELOG_fairness\.md|results/E1_SUMMARY\.md)$'
+MD_OK='^(README\.md|CHANGELOG_fairness\.md|results/E1_SUMMARY\.md|docs/E1_ANALYSIS_PLAN\.md)$'
 
 tracked=$(git ls-files)
 added=$(git log --format= --name-only --diff-filter=A "$BASE"..HEAD | sort -u)

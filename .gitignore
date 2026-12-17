@@ -27,6 +27,7 @@ docs/manuscript/
 # fairness audit (2026-12-17): approved Markdown exceptions
 !CHANGELOG_fairness.md
 !results/E1_SUMMARY.md
+!docs/E1_ANALYSIS_PLAN.md
 # THMS reproduction outputs (fresh runs via the repro root; never written into outputs/)
 outputs_repro/
 # fairness-audit results (models, scores, tables); weights / data-derived files must never be published
