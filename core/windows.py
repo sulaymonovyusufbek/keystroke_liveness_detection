@@ -70,3 +70,30 @@ def make_windows(ev: pd.DataFrame, rule: WindowRule = WindowRule()) -> tuple[pd.
               "segments": int(seg_start.sum()), "events_in_short_windows": int((~ok).sum()), "events_out": int(len(e)),
               "windows": int(len(windows))}
     return e.drop(columns=[c for c in ("drop",) if c in e]), windows, counts
+
+
+def fixed_rule(length: int) -> WindowRule:
+    """CP6 length-matched rule: windows of EXACTLY ``length`` keys (remainders dropped), frozen cleaning thresholds."""
+    base = WindowRule.from_frozen_configs()
+    return WindowRule(length, length, base.max_gap_ms, base.min_hold_ms, base.max_hold_ms)
+
+
+def cut_seqset(s, length: int, name: str | None = None):
+    """Cut every session of a frozen-format SeqSet into non-overlapping windows of exactly ``length`` keys, from the
+    first key on; the remainder (< length keys) is dropped. Used for Aalto sentences (already cleaned by Phase 1).
+
+    Window id = "<session_id>#L<length>.<k>"; user ids are kept; ``pp`` is NaN at every window's last key (the frozen
+    convention for a session's last key). Returns ``(windows, parent)`` with ``parent[i]`` = index of the source
+    session of window ``i``."""
+    from dataclasses import replace
+    n_win = (s.lengths // length).astype("int64")
+    parent = np.repeat(np.arange(s.n_sessions), n_win)
+    k = np.arange(len(parent)) - np.repeat(np.cumsum(n_win) - n_win, n_win)
+    start = s.offsets[:-1][parent] + k * length
+    rows = (start[:, None] + np.arange(length)[None, :]).ravel()
+    pp = s.pp[rows].copy()
+    pp[length - 1::length] = np.nan
+    sids = np.char.add(np.char.add(s.session_ids[parent].astype("U"), f"#L{length}."), k.astype("U"))
+    out = replace(s, name=name or f"{s.name}[L{length}]", session_ids=sids, user_ids=s.user_ids[parent],
+                  offsets=np.arange(len(parent) + 1, dtype="int64") * length, keycode=s.keycode[rows], hold=s.hold[rows], pp=pp)
+    return out, parent
