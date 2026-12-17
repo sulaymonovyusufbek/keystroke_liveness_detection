@@ -34,3 +34,5 @@ docs/manuscript/
 outputs_repro/
 # fairness-audit results (models, scores, tables); weights / data-derived files must never be published
 outputs_fairness/
+# paper package (unpublished figures / tables / notes; backed up, never pushed)
+results/paper/
