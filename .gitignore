@@ -23,3 +23,9 @@ outputs/**/log_archive/
 # Markdown docs/reports are kept locally only; README.md is the only published .md (2026-10-14)
 *.md
 !README.md
+docs/manuscript/
+# fairness audit (2026-12-17): approved Markdown exceptions
+!CHANGELOG_fairness.md
+!results/E1_SUMMARY.md
+# THMS reproduction outputs (fresh runs via the repro root; never written into outputs/)
+outputs_repro/
