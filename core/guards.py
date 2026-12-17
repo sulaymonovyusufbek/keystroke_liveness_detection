@@ -145,3 +145,48 @@ def verify_phase3b_inputs(st, names: list[str]) -> None:
     if bad:
         raise FrozenViolation(f"Phase 3b step-30 outputs differ from the THMS record: {bad}")
     _verify_sources_except("kl.phase3c.guard.verify_phase3b:source_files", rec["source_files"], ROOT)
+
+
+# ---- THMS freeze records as reference hashes for files in outputs_repro/ (used by adapters and regression tests) ----
+_RECORD_FILES = ("phase2_frozen_hashes.json", "phase3a_frozen_hashes.json", "phase3b_frozen_hashes.json",
+                 "phase3c_frozen_hashes.json")
+
+
+def thms_record_hash(mode: str, rel: str) -> str | None:
+    """SHA-256 the THMS freeze records hold for ``outputs/<mode>/<rel>`` (None if no record covers that file)."""
+    docs = REPO / "docs"
+    if rel in ("model/model.joblib", "model/thresholds.json"):
+        rec = json.loads((docs / "phase1_frozen_hashes.json").read_text(encoding="utf-8"))["modes"][mode]
+        return rec["model_joblib_sha256" if rel.endswith("joblib") else "thresholds_json_sha256"]
+    key = f"outputs/{mode}/{rel}"
+    for name in _RECORD_FILES:
+        rec = json.loads((docs / name).read_text(encoding="utf-8"))
+        h = rec.get("modes", {}).get(mode, {}).get("output_files", {}).get(key)
+        if h:
+            return h
+    return None
+
+
+class ReproMismatch(RuntimeError):
+    """A reproduced artefact differs from the THMS freeze record."""
+
+
+def verify_repro_file(mode: str, rel: str, required: bool = True) -> bool:
+    """Check ``outputs_repro/<mode>/<rel>`` against the THMS record.
+
+    Returns True if it matches; raises :class:`ReproMismatch` if it differs. If no record covers the file, returns
+    False, or raises when ``required``."""
+    import hashlib
+    want = thms_record_hash(mode, rel)
+    path = REPO / "outputs_repro" / mode / rel
+    if want is None:
+        if required:
+            raise ReproMismatch(f"no THMS freeze record covers outputs/{mode}/{rel}")
+        return False
+    s = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for b in iter(lambda: fh.read(1 << 24), b""):
+            s.update(b)
+    if s.hexdigest() != want:
+        raise ReproMismatch(f"{path} differs from the THMS record of outputs/{mode}/{rel}")
+    return True
