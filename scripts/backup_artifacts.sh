@@ -40,6 +40,8 @@ R=outputs_repro/full
   echo docs/SPECS_RECONSTRUCTED.md
   echo CLAUDE.md
   echo CHANGELOG_fairness.md
+  [ -f docs/E1_ANALYSIS_PLAN.md ] && echo docs/E1_ANALYSIS_PLAN.md
+  [ -f results/E1_SUMMARY.md ] && echo results/E1_SUMMARY.md
 } | sort -u > "$LIST"
 
 while IFS= read -r f; do
