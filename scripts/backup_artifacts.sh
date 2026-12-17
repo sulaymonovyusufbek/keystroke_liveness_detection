@@ -44,6 +44,7 @@ R=outputs_repro/full
   [ -f results/E1_SUMMARY.md ] && echo results/E1_SUMMARY.md
   [ -f docs/E3_E4_ANALYSIS_PLAN.md ] && echo docs/E3_E4_ANALYSIS_PLAN.md
   [ -f results/E3_E4_SUMMARY.md ] && echo results/E3_E4_SUMMARY.md
+  [ -f docs/DEVIATIONS_AND_ROBUSTNESS.md ] && echo docs/DEVIATIONS_AND_ROBUSTNESS.md
   [ -d results/paper ] && find results/paper -type f
 } | sort -u > "$LIST"
 
