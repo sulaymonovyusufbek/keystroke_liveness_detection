@@ -29,6 +29,7 @@ docs/manuscript/
 !results/E1_SUMMARY.md
 !docs/E1_ANALYSIS_PLAN.md
 !docs/E3_E4_ANALYSIS_PLAN.md
+!results/E3_E4_SUMMARY.md
 # THMS reproduction outputs (fresh runs via the repro root; never written into outputs/)
 outputs_repro/
 # fairness-audit results (models, scores, tables); weights / data-derived files must never be published
