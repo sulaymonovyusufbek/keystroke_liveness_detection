@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 import pyarrow.dataset as pads
 
+from core.demographics import clean_age
 from core.paths import DATA_RAW, load_yaml, repro_dir
 from core.schema import validate_events, validate_sessions, validate_users
 
@@ -45,7 +46,9 @@ def load_split(mode: str = "full", split: str = "test") -> tuple[pd.DataFrame, p
 
 
 def load_users(mode: str = "full", split: str | None = None) -> pd.DataFrame:
-    """USERS table of the sampled users (all splits, or one) with AGE / GENDER from the corpus metadata."""
+    """USERS table of the sampled users (all splits, or one) with AGE / GENDER from the corpus metadata.
+
+    AGE outside [10, 90] -> unknown (NaN), core.demographics.clean_age (CP4 decision)."""
     sp = split_users(mode)
     ids = sorted(u for k, v in sp.items() if split in (None, k) for u in v)
     cfg = load_yaml("config.yaml")
@@ -53,7 +56,7 @@ def load_users(mode: str = "full", split: str | None = None) -> pd.DataFrame:
     meta = pd.read_csv(meta_path, sep="\t", encoding="latin-1", quoting=3, usecols=["PARTICIPANT_ID", "AGE", "GENDER"])
     meta = meta.drop_duplicates("PARTICIPANT_ID").set_index("PARTICIPANT_ID").reindex(ids)
     sex = meta["GENDER"].astype("string").str.strip().str.lower().map({"female": "F", "male": "M"})
-    age = pd.to_numeric(meta["AGE"], errors="coerce")
+    age = pd.Series(clean_age(meta["AGE"]), index=meta.index)
     return validate_users(pd.DataFrame({
         "dataset": DATASET, "user_id": [str(u) for u in ids], "group": "unknown", "age": age.to_numpy(dtype="float64"),
         "sex": sex.to_numpy(dtype=object), "updrs3": np.nan, "source_group": pd.NA}))
