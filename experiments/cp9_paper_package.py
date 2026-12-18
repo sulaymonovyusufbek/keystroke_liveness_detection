@@ -283,6 +283,18 @@ def apcer_txt(r, name: str) -> str:
     return s
 
 
+def frr_txt(r, grp: str) -> str:
+    """FRR with bootstrap CI; for user-share rows ((d), X2) an observed 0 also gets the exact Clopper-Pearson 95 % interval on
+    the number of users (scipy beta quantile, as cp10_robustness.clopper_pearson)."""
+    s = rate_ci(r[f"frr_{grp}"], r[f"frr_{grp}_lo"], r[f"frr_{grp}_hi"])
+    share = str(r.get("mitigation", r.get("analysis", ""))).startswith(("d_", "X2"))
+    if share and r[f"frr_{grp}"] == 0:
+        from scipy import stats
+        n = int(r[f"n_{grp}"])
+        s += f"; exact [0.0, {100 * float(stats.beta.ppf(0.975, 1, n)):.1f}]‡ (0/{n})"
+    return s
+
+
 def iv(lo, hi, kind: str) -> str:
     if pd.isna(lo) or pd.isna(hi):
         return "NA"
@@ -421,7 +433,7 @@ def robustness_tables(td: Path, F: Path, C: Path, P: pd.DataFrame, nn) -> None:
     t["Statistic"] = t["Statistic"].str.replace("_", " ")
     for c in ("Analysis", "Row"):
         t.loc[t[c].eq(t[c].shift()), c] = ""
-    write_table(td / "tab_ci_comparison.tex", t, "ROBUSTNESS (CP10): pre-registered 1,000-replicate percentile CIs vs 20,000-replicate percentile and "
+    write_table(td / "tab_ci_comparison.tex", t, "SUPPLEMENTARY. ROBUSTNESS (CP10): pre-registered 1,000-replicate percentile CIs vs 20,000-replicate percentile and "
                 "BCa CIs (same seed scheme).", "tab:cicomp", "llllrrr",
                 f"{int(R['_differs'].sum())} of {len(R)} intervals differ at printed precision. Rates in %, differences in pp, Δ in nats. "
                 "NA: BCa undefined (all replicates on one side of the estimate, e.g. rates of 0). Full precision: ci_comparison.csv.", long=True)
@@ -602,7 +614,7 @@ def tables(td: Path, F: Path, R: Path):
 
     def e4row(cell, lab, r):
         return {"Cell": cell, "Mitigation": lab, "Users PD / control (windows)": f"{int(r['n_pd'])} / {int(r['n_control'])} ({int(r['n_windows_pd']):,} / {int(r['n_windows_control']):,})",
-                "FRR PD (%)": rate_ci(r["frr_pd"], r["frr_pd_lo"], r["frr_pd_hi"]), "FRR control (%)": rate_ci(r["frr_control"], r["frr_control_lo"], r["frr_control_hi"]),
+                "FRR PD (%)": frr_txt(r, "pd"), "FRR control (%)": frr_txt(r, "control"),
                 "Gap (pp)": pp_ci(r["gap"], r["gap_lo"], r["gap_hi"]), "APCER A6 (%)": apcer_txt(r, "A6"), "APCER A4 (%)": apcer_txt(r, "A4"),
                 "Bots A6 / A4": bots(r)}
 
@@ -618,7 +630,8 @@ def tables(td: Path, F: Path, R: Path):
     write_table(td / "tab_e4.tex", t, "E4: mitigations at L = 15 (95 \\% CI).", "tab:e4", "llrrrrrrr",
                 "* primary cell. † EXPLORATORY (decided after seeing the results). CIs: 20,000-replicate bootstrap (pre-registered: 1,000; values in "
                 "Table tab:cicomp); FRR and gap over users within groups, APCER over A6 source patients, A4 matched Aalto users, A4 target users ((b), X2) "
-                "or bot groups ((d), X2). ‡ observed rate 0: exact Clopper–Pearson 95 % interval on the number of bot groups. (b), (d), X2 use users with "
+                "or bot groups ((d), X2). ‡ observed rate 0: exact Clopper–Pearson 95 % interval on the number of bot groups (APCER) or users (FRR, (d) / X2; "
+                "added at the CP10 review). (b), (d), X2 use users with "
                 "enough windows only; windows for (d) / X2 = windows used per decision. Rates for (d) / X2 are shares of users (FRR) or bot groups (APCER). "
                 "Bots: A6 windows (source PD users) or groups (gr.) / A4 windows (Aalto users) or groups.", wide=True)
     # T6 security vs usability (+ n)
@@ -907,6 +920,10 @@ f) E4 (b) per-user calibration: each A6 window is normalised with the enrollment
   one-sided in the pre-registered direction; Holm over the 4. {pl}.
 - APCER CIs everywhere; where an observed APCER is 0, the exact Clopper–Pearson 95 % interval on the number of bot
   groups is shown as well (‡).
+- Observed FRR of 0 in a user-share row (E4 (d), X2), added at the CP10 review: exact Clopper–Pearson 95 % interval on the
+  number of users (‡). Tappy D4-hand (d), controls 0 / 28 users at k = 5 and k = 10: upper limit 12.3 %; X2 k = 5,
+  controls 0 / 21: 16.1 %. A bootstrap CI cannot exceed 0 here, so the exact limit is the honest statement of uncertainty.
+- Table tab:cicomp (1,000 vs 20,000 replicates) is supplementary material.
 """
 
 
