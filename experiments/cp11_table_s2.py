@@ -38,6 +38,7 @@ def iv(lo: float, hi: float) -> str:
 
 def main() -> None:
     out = REPO / "results" / "paper"
+    (out / "tables").mkdir(parents=True, exist_ok=True)
     R = pd.read_csv(out / "cp11_two_way.csv")
     R["within"] = R["variant"].str.contains("SENSITIVITY")
     R["_c"] = [CELL_ORDER.index((d, t)) for d, t in zip(R["dataset"], R["detector"])]
