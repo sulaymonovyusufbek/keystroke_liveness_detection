@@ -255,7 +255,7 @@ def fig5(plt, out, E, X):
         ax.set_xlim(-3, 105)
     axes[0].set_ylabel("FRR gap PD − control (pp)")
     from matplotlib.lines import Line2D
-    axes[1].legend(handles=[Line2D([], [], marker="o", color=BLUE, ls="", label="pre-registered"),
+    axes[1].legend(handles=[Line2D([], [], marker="o", color=BLUE, ls="", label="pre-specified"),
                             Line2D([], [], marker="D", color=ORANGE, mfc="white", ls="", label="exploratory")], frameon=False, loc="upper right")
     fig.text(0.01, -0.10, "a = global τ5; b = per-user calibration (5 enrollment windows); c = population-specific τ5; d5 / d10 = median of 5 / 10 windows;\n"
              "X1 = c with equal weight per control user; X2-5 / X2-10 = b + decision on the next 5 / 10 windows (X = exploratory).", fontsize=6.3, color=GREY)
@@ -337,14 +337,14 @@ def robustness_tables(td: Path, F: Path, C: Path, P: pd.DataFrame, nn) -> None:
                          "p two-sided": fmt_p(pm["p_two_sided"].iloc[0]) if len(pm) else "--"})
     t = pd.DataFrame(rows)
     t.loc[t["Comparison"].duplicated(), "Comparison"] = ""
-    write_table(td / "tab_robust_e1.tex", t, "ROBUSTNESS (CP10): E1 primary comparisons (L = 15) under window-weighted (W, pre-registered) and "
+    write_table(td / "tab_robust_e1.tex", t, "ROBUSTNESS (CP10): E1 primary comparisons (L = 15) under window-weighted (W, pre-specified) and "
                 "user-weighted (U) calibration, with percentile and BCa CIs and permutation p-values.", "tab:robe1", "lllrrrrrrrr",
                 f"W: τ = pooled quantile of Aalto validation windows; U: each window weighted 1 / n_windows(user). Aalto validation, L = 15: "
                 f"{int(v['n_users']):,} users, {int(v['n_windows']):,} windows; windows per user median {v['median']:.0f} (IQR {v['q25']:.0f}–{v['q75']:.0f}, "
                 f"max {int(v['max'])}); the top 1 % of users ({int(v['top1pct_users'])}) hold {100 * v['top1pct_window_share']:.1f} % of windows. "
                 "20,000 bootstrap replicates (seed 42); BCa acceleration from a leave-one-user-out jackknife. 98.75 % = Bonferroni for 4 comparisons. "
-                "p: Monte Carlo permutation of group labels across users (20,000; p = (1 + #≥) / 20,001), one-sided in the pre-registered direction, "
-                "Holm over the 4 comparisons; τ5 only. The pre-registered decision rule (95 % percentile CI above 0) is unchanged.", wide=True)
+                "p: Monte Carlo permutation of group labels across users (20,000; p = (1 + #≥) / 20,001), one-sided in the pre-specified direction, "
+                "Holm over the 4 comparisons; τ5 only. The pre-specified decision rule (95 % percentile CI above 0) is unchanged.", wide=True)
     # E3 / E4 under W and U
     S = pd.read_csv(C / "e3_robust.csv")
     E = pd.read_csv(C / "e4_robust.csv")
@@ -393,7 +393,7 @@ def robustness_tables(td: Path, F: Path, C: Path, P: pd.DataFrame, nn) -> None:
                 "Per window (raw ms): Pearson r of hold_i and flight_i = press-to-press_i − hold_i (14 pairs); Pearson r of consecutive press-to-press "
                 "intervals (13 pairs). Windows: over all windows; users: per-user median first, then over users. Held-out PD = evaluation-half PD "
                 "users; one A6 window per held-out window (same keys). A6 timings regenerated deterministically (not re-scored).", wide=True)
-    # 1,000 (pre-registered) vs 20,000 replicate CIs
+    # 1,000 (pre-specified) vs 20,000 replicate CIs
     recs = []
 
     def add(an, row, stt, kind, o, n, oc, nc):
@@ -401,7 +401,7 @@ def robustness_tables(td: Path, F: Path, C: Path, P: pd.DataFrame, nn) -> None:
         lo0, hi0, lo1, hi1 = o[oc[1]], o[oc[2]], n[nc[1]], n[nc[2]]
         bl, bh = n.get(nc[0].replace("_rate", "") + "_bca_lo", np.nan) if nc[0].endswith("_rate") else n.get(f"{nc[0]}_bca_lo", np.nan), \
             n.get(nc[0].replace("_rate", "") + "_bca_hi", np.nan) if nc[0].endswith("_rate") else n.get(f"{nc[0]}_bca_hi", np.nan)
-        recs.append({"Analysis": an, "Row": row, "Statistic": stt, "Estimate": est(e_, kind), "1,000 percentile (pre-reg.)": iv(lo0, hi0, kind),
+        recs.append({"Analysis": an, "Row": row, "Statistic": stt, "Estimate": est(e_, kind), "1,000 percentile (pre-spec.)": iv(lo0, hi0, kind),
                      "20,000 percentile": iv(lo1, hi1, kind), "20,000 BCa": iv(bl, bh, kind), "_differs": iv(lo0, hi0, kind) != iv(lo1, hi1, kind),
                      "est": e_, "lo_1000": lo0, "hi_1000": hi0, "lo_20000": lo1, "hi_20000": hi1, "bca_lo_20000": bl, "bca_hi_20000": bh})
 
@@ -428,12 +428,12 @@ def robustness_tables(td: Path, F: Path, C: Path, P: pd.DataFrame, nn) -> None:
                 add(an, f"{DSN[n['dataset']]} {n['detector']} {n[key]}", stt, kind, o, n, (stt, f"{stt}_lo", f"{stt}_hi"), (stt, f"{stt}_lo", f"{stt}_hi"))
     R = pd.DataFrame(recs)
     R.drop(columns=[c for c in R.columns if c.startswith("_")]).to_csv(td.parent / "ci_comparison.csv", index=False)
-    t = R[["Analysis", "Row", "Statistic", "Estimate", "1,000 percentile (pre-reg.)", "20,000 percentile", "20,000 BCa"]].copy()
+    t = R[["Analysis", "Row", "Statistic", "Estimate", "1,000 percentile (pre-spec.)", "20,000 percentile", "20,000 BCa"]].copy()
     t["Row"] = t["Row"].str.replace("_", " ")
     t["Statistic"] = t["Statistic"].str.replace("_", " ")
     for c in ("Analysis", "Row"):
         t.loc[t[c].eq(t[c].shift()), c] = ""
-    write_table(td / "tab_ci_comparison.tex", t, "SUPPLEMENTARY. ROBUSTNESS (CP10): pre-registered 1,000-replicate percentile CIs vs 20,000-replicate percentile and "
+    write_table(td / "tab_ci_comparison.tex", t, "SUPPLEMENTARY. ROBUSTNESS (CP10): pre-specified 1,000-replicate percentile CIs vs 20,000-replicate percentile and "
                 "BCa CIs (same seed scheme).", "tab:cicomp", "llllrrr",
                 f"{int(R['_differs'].sum())} of {len(R)} intervals differ at printed precision. Rates in %, differences in pp, Δ in nats. "
                 "NA: BCa undefined (all replicates on one side of the estimate, e.g. rates of 0). Full precision: ci_comparison.csv.", long=True)
@@ -476,7 +476,7 @@ def tables(td: Path, F: Path, R: Path):
     def gname(g: str) -> str:
         return "PD" if g == "pd" else g
 
-    # T2 primary (CP10: 20,000 replicates; pre-registered 1,000-replicate CI kept in a column)
+    # T2 primary (CP10: 20,000 replicates; pre-specified 1,000-replicate CI kept in a column)
     P = pd.read_csv(e1 / "e1_primary.csv")
     P10 = pd.read_csv(C / "e1_primary_robust.csv")
     PM = pd.read_csv(C / "e1_permutation.csv")
@@ -491,12 +491,12 @@ def tables(td: Path, F: Path, R: Path):
                      "Target: users (windows)": f"{gname(r['target_group'])} {nn(r['n_target'], r['n_windows_target'])}",
                      "FRR target (%)": rate_ci(r["frr_target"], r["frr_target_lo"], r["frr_target_hi"]),
                      "Difference (pp)": pp_ci(r["diff"], r["diff_lo"], r["diff_hi"]),
-                     "1,000 rep. (pre-reg.)": f"[{100 * o['diff_lo']:+.1f}, {100 * o['diff_hi']:+.1f}]",
+                     "1,000 rep. (pre-spec.)": f"[{100 * o['diff_lo']:+.1f}, {100 * o['diff_hi']:+.1f}]",
                      "Bonferroni 98.75 %": f"[{100 * r['diff_lo_bonf']:+.1f}, {100 * r['diff_hi_bonf']:+.1f}]",
                      "Ratio": f"{r['ratio']:.2f} [{r['ratio_lo']:.2f}, {r['ratio_hi']:.2f}]",
                      "p (Holm)": f"{fmt_p(pm['p_one_sided'])} ({fmt_p(pm['p_holm_one_sided'])})"})
     write_table(td / "tab_e1_primary.tex", pd.DataFrame(rows), "E1 primary analyses: user-averaged window FRR at $\\tau_5$, L = 15 (95 \\% CI).",
-                "tab:e1primary", "llllllrrrrr", "CIs: 20,000-replicate user-cluster bootstrap within groups (seed 42), percentile; the pre-registered "
+                "tab:e1primary", "llllllrrrrr", "CIs: 20,000-replicate user-cluster bootstrap within groups (seed 42), percentile; the pre-specified "
                 "plan used 1,000 replicates (deviation, docs/DEVIATIONS_AND_ROBUSTNESS.md); the 1,000-replicate CI of the difference is kept in its own "
                 "column. p: one-sided Monte Carlo permutation p-value (20,000 permutations of group labels across users), Holm-adjusted over the 4 "
                 "comparisons in parentheses (ROBUSTNESS, CP10). BCa intervals and user-weighted calibration: Table tab:robe1. "
@@ -531,7 +531,7 @@ def tables(td: Path, F: Path, R: Path):
     t3 = pd.DataFrame(rows).fillna("--")
     write_table(td / "tab_e1_secondary.tex", t3, "E1 secondary analyses: FRR difference (pp, 95 \\% CI) at $\\tau_5$ by window length.",
                 "tab:e1secondary", "lll" + "r" * (len(t3.columns) - 3), "D1 is evaluated on full sentences only (Aalto; n = sentences). Weak = hand-mode D6 "
-                "baseline. Secondary CIs: 1,000 replicates (as pre-registered). τ10, other Aalto bands, ratios and the exploratory 60+ row: "
+                "baseline. Secondary CIs: 1,000 replicates (as pre-specified). τ10, other Aalto bands, ratios and the exploratory 60+ row: "
                 "supplementary CSV (e1_results.csv).", wide=True)
     # T3b other secondary (+ n)
     H3 = pd.read_csv(e1 / "h3_did.csv", dtype={"L": str})
@@ -576,7 +576,7 @@ def tables(td: Path, F: Path, R: Path):
                  "Cell": f"D4-hand, {ag['restriction']}: control {ag['n_ref']} users / {wa_.get('control', 0):,} windows, PD {ag['n_target']} / {wa_.get('pd', 0):,}",
                  "Estimate": pp_ci(ag["diff"], ag["diff_lo"], ag["diff_hi"]) + " pp"})
     write_table(td / "tab_e1_secondary_other.tex", pd.DataFrame(rows), "E1 secondary analyses at $\\tau_5$, L = 15 (95 \\% CI).", "tab:e1other", "llr",
-                "Secondary CIs: 1,000 replicates (as pre-registered).", wide=True)
+                "Secondary CIs: 1,000 replicates (as pre-specified).", wide=True)
     # T4 E3 (CP10: 20,000 replicates, n rows)
     S = pd.read_csv(C / "e3_robust.csv")
     S = S[S["calibration"] == "W"]
@@ -594,8 +594,8 @@ def tables(td: Path, F: Path, R: Path):
     t = pd.DataFrame(rows)
     t.loc[t["Cell"].duplicated(), "Cell"] = ""
     write_table(td / "tab_e3.tex", t, "E3: loosening $\\tau_5$ until PD FRR equals the control FRR at $\\tau_5$ ($\\Delta_{eq}$), L = 15.", "tab:e3", "llrrrrr",
-                "* primary cell. Δ_5 (sensitivity, pre-registered secondary point): PD FRR ≤ 5 %, the nominal target. CIs: 20,000-replicate bootstrap "
-                "over PD users, control users, A6 source patients and A4 matched Aalto users (pre-registered: 1,000; values in Table tab:cicomp). "
+                "* primary cell. Δ_5 (sensitivity, pre-specified secondary point): PD FRR ≤ 5 %, the nominal target. CIs: 20,000-replicate bootstrap "
+                "over PD users, control users, A6 source patients and A4 matched Aalto users (pre-specified: 1,000; values in Table tab:cicomp). "
                 "n: users (windows); A6: source PD users (bot windows); A4: matched Aalto test users (bot windows). Tappy: the Aalto τ5 is loose "
                 "(A6 APCER 82 % at τ5), so Tappy security numbers mainly reflect domain shift.", wide=True)
     # T5 E4 (+ exploratory; CP10: 20,000 replicates, CIs for every rate, n)
@@ -628,7 +628,7 @@ def tables(td: Path, F: Path, R: Path):
     t = pd.DataFrame(rows)
     t.loc[t["Cell"].duplicated(), "Cell"] = ""
     write_table(td / "tab_e4.tex", t, "E4: mitigations at L = 15 (95 \\% CI).", "tab:e4", "llrrrrrrr",
-                "* primary cell. † EXPLORATORY (decided after seeing the results). CIs: 20,000-replicate bootstrap (pre-registered: 1,000; values in "
+                "* primary cell. † EXPLORATORY (decided after seeing the results). CIs: 20,000-replicate bootstrap (pre-specified: 1,000; values in "
                 "Table tab:cicomp); FRR and gap over users within groups, APCER over A6 source patients, A4 matched Aalto users, A4 target users ((b), X2) "
                 "or bot groups ((d), X2). ‡ observed rate 0: exact Clopper–Pearson 95 % interval on the number of bot groups (APCER) or users (FRR, (d) / X2; "
                 "added at the CP10 review). (b), (d), X2 use users with "
@@ -647,7 +647,7 @@ def tables(td: Path, F: Path, R: Path):
     t.loc[t["Detector"].duplicated(), "Detector"] = ""
     write_table(td / "tab_security_usability.tex", t, "Security vs usability: Aalto test human FRR (user-averaged window FRR, 95 \\% CI) at the thresholds "
                 "that accept 1 \\% of validation A4 / A5b bot windows of the same length.", "tab:secusab", "llrrrr",
-                "No fairness comparisons at these thresholds (decision CP7). CIs: 1,000 replicates (secondary, as pre-registered).")
+                "No fairness comparisons at these thresholds (decision CP7). CIs: 1,000 replicates (secondary, as pre-specified).")
     robustness_tables(td, F, C, P, nn)
     # T7 THMS reproduction check
     c = pd.read_csv(OUTPUTS_REPRO / "full" / "cp2" / "cp2_comparison.csv")
@@ -695,11 +695,11 @@ def methods(out: Path, F: Path) -> None:
 
 Every value below is read from the saved outputs or configs at generation time. Paths are relative to the repo root.
 
-## Pre-registration and freezes
+## Pre-specification and freezes
 - E1 plan `docs/E1_ANALYSIS_PLAN.md`, SHA-256 `{sha1}`, committed 00ef56d BEFORE any target-group scoring.
 - E3/E4 addendum `docs/E3_E4_ANALYSIS_PLAN.md`, SHA-256 `{sha34}`, committed 28f9050 BEFORE any A6 generation.
 - Both hashes are re-checked by the scoring/analysis scripts. Local tags: v1.0-thms (fba4287, THMS freeze),
-  v2.0-e1 (884628d, E1 frozen), v3.0-results (this package).
+  v2.0-e1 (884628d, E1 frozen), v3.0-results (d8b9a96, CP9 package before CP10), v4.0-paper (this package).
 - Single-use ledgers: `outputs_fairness/full/cp6/test_access.json` (Aalto test windows scored once, CP6),
   `e1/target_access.json` (neuroQWERTY / Tappy scored once), `e3e4/access.json` (A6 + A4-L15 scored once),
   `cp5/test_access.json` (D4-hand test). Aalto test scores of CP6 were reused (not re-scored) for the age analysis.
@@ -766,7 +766,7 @@ Short-encoder check: max_len = L encoder equals the 94-key encoder (≤ 1e-4) on
   variants: mean over the 3 seeds, each with its own τ).
 - CIs: percentile bootstrap; users resampled with replacement within each group; draws from
   `numpy.random.default_rng(42)` once per (dataset, L) cell and shared by all detectors / τ of that cell.
-  Pre-registered: 1,000 replicates. DEVIATION (CP10): the 4 primary comparisons and all E3 / E4 CIs use 20,000
+  Pre-specified: 1,000 replicates. DEVIATION (CP10): the 4 primary comparisons and all E3 / E4 CIs use 20,000
   replicates (same seed scheme; the first 1,000-replicate values are kept in Table tab:cicomp / ci_comparison.csv);
   all other E1 secondary CIs keep 1,000 replicates (Figs. 1-3, Tables tab:e1secondary, tab:e1other, tab:secusab).
   Bonferroni 98.75 % CIs for the 4 primary comparisons.
@@ -790,7 +790,7 @@ Short-encoder check: max_len = L encoder equals the 94-key encoder (≤ 1e-4) on
   pause share {a6['tappy']['pause_share_mean']:.3f}. One bot window per evaluation-half PD window (same tokens), rng 42.
   A6 bot windows: 1,972 (neuroQWERTY), 20,679 (Tappy). A4: frozen Aalto test A4 bots cut to L = 15 (117,494 windows).
 - E3: common loosening Δ of every seed's τ5 (grid 0.005 nats); Δ_eq = smallest Δ with PD FRR ≤ control FRR at
-  Δ = 0; Δ_5: PD FRR ≤ 5 % (nominal target; sensitivity). Bootstrap (20,000 [pre-registered 1,000], rng 42) over PD
+  Δ = 0; Δ_5: PD FRR ≤ 5 % (nominal target; sensitivity). Bootstrap (20,000 [pre-specified 1,000], rng 42) over PD
   users, control users, A6 clusters (evaluation users), A4 clusters (Aalto test users); Δ_eq / Δ_5 recomputed per
   replicate.
 - E4 (a) global τ5; (b) per-user: enrollment = first 5 windows in recording order (Aalto: session id; target:
@@ -862,10 +862,10 @@ def methods_cp10(F: Path, dev_sha: str, a6: dict, split: dict) -> str:
     return f"""
 ## CP10 robustness analyses (ROBUSTNESS, added after results at a pre-submission review)
 - Deviations / additions document `docs/DEVIATIONS_AND_ROBUSTNESS.md`, SHA-256 `{dev_sha}`, committed (585e44a)
-  BEFORE any CP10 analysis. No primary hypothesis, metric, data, window, detector or pre-registered threshold changed;
+  BEFORE any CP10 analysis. No primary hypothesis, metric, data, window, detector or pre-specified threshold changed;
   nothing re-scored. Scripts: `experiments/cp10_a6_describe.py`, `experiments/cp10_robustness.py`
   (outputs `outputs_fairness/full/cp10/`, runtime {rm['runtime_s']:.0f} s). Self-check: with 1,000 replicates the CP10 code
-  reproduces every saved pre-registered estimate and CI of E1 primary, E3, E4 and X1 / X2 exactly (selfcheck_B1000.json).
+  reproduces every saved pre-specified estimate and CI of E1 primary, E3, E4 and X1 / X2 exactly (selfcheck_B1000.json).
 
 ### A6 mimicry bot — what is and is not modelled (`core/a6.py`)
 a) Sampling. Hold and press-to-press (inter-key) times are sampled SEPARATELY, coupled only through the window's
@@ -903,7 +903,7 @@ f) E4 (b) per-user calibration: each A6 window is normalised with the enrollment
   structure; detectors that used such dependence could separate it more easily (A6 sanity AUC 0.91 / 0.96).
 
 ### Window-weighted (W) vs user-weighted (U) calibration
-- W (pre-registered) = `numpy.quantile` of pooled Aalto validation window scores; U = weighted quantile with weight
+- W (pre-specified) = `numpy.quantile` of pooled Aalto validation window scores; U = weighted quantile with weight
   1 / n_windows(user), positions (S_i − w_i) / (S_n − w_n), linear interpolation (equals W with equal weights; checked).
   Aalto validation windows per user, and the largest |τ_U − τ_W| over all detectors / seeds / τ5 / τ10:
 
@@ -913,11 +913,11 @@ f) E4 (b) per-user calibration: each A6 window is normalised with the enrollment
 
 ### Statistics
 - B = {rm['B']:,} replicates (DEVIATION from 1,000) for the primary E1 comparisons and every E3 / E4 / X1 / X2 CI; percentile
-  (pre-registered) and BCa (z0 from the share of replicates below the estimate; acceleration from the multi-sample
+  (pre-specified) and BCa (z0 from the share of replicates below the estimate; acceleration from the multi-sample
   leave-one-cluster-out jackknife over every resampled cluster type). BCa = NA when all replicates fall on one side.
 - Permutation tests, 4 primary comparisons (W): {rm['n_permutations']:,} random permutations of group labels across the users of
   the two groups (exact enumeration infeasible), statistic = difference in user-averaged FRR, p = (1 + #≥) / (1 + {rm['n_permutations']:,}),
-  one-sided in the pre-registered direction; Holm over the 4. {pl}.
+  one-sided in the pre-specified direction; Holm over the 4. {pl}.
 - APCER CIs everywhere; where an observed APCER is 0, the exact Clopper–Pearson 95 % interval on the number of bot
   groups is shown as well (‡).
 - Observed FRR of 0 in a user-share row (E4 (d), X2), added at the CP10 review: exact Clopper–Pearson 95 % interval on the

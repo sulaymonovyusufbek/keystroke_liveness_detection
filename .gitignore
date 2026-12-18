@@ -35,6 +35,11 @@ docs/manuscript/
 # THMS reproduction outputs (fresh runs via the repro root; never written into outputs/)
 outputs_repro/
 # fairness-audit results (models, scores, tables); weights / data-derived files must never be published
-outputs_fairness/
+outputs_fairness/**
+# ... except the single-use access ledgers (timestamps + plan SHA-256 only; the paper says they are archived, 2026-12-18)
+!outputs_fairness/**/
+!outputs_fairness/**/access.json
+!outputs_fairness/**/test_access.json
+!outputs_fairness/**/target_access.json
 # paper package (unpublished figures / tables / notes; backed up, never pushed)
 results/paper/

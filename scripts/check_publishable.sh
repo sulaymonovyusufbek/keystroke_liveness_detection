@@ -6,7 +6,8 @@
 # Checks (a) every file tracked at HEAD and (b) every file ADDED by a commit in base..HEAD (history is published too,
 # even if the file was deleted later). Forbidden: manuscript PDFs (any *.pdf, docs/manuscript/), data (data/, raw
 # corpora, *.parquet, *.npz, *.csv.gz), weights / model files (*.pt, *.pth, *.ckpt, *.joblib, *.safetensors),
-# reconstructed specs (*SPECS_RECONSTRUCTED*), lost-spec names, outputs_repro/, any *.md other than README.md,
+# reconstructed specs (*SPECS_RECONSTRUCTED*), lost-spec names, outputs_repro/, anything under outputs_fairness/ except
+# the access ledgers (access.json, test_access.json, target_access.json), any *.md other than README.md,
 # CHANGELOG_fairness.md and results/E1_SUMMARY.md, docs/E1_ANALYSIS_PLAN.md, docs/E3_E4_ANALYSIS_PLAN.md, results/E3_E4_SUMMARY.md, docs/DEVIATIONS_AND_ROBUSTNESS.md, docs/PAPER_METHODS_EXTRACT.md, and any file larger than 5 MB.
 # Exit 0 = OK to push; exit 1 = forbidden files listed.
 set -uo pipefail
@@ -24,8 +25,9 @@ all=$(printf "%s\n%s\n" "$tracked" "$added" | sed '/^$/d' | sort -u)
 fail=0
 hits=$(printf "%s\n" "$all" | grep -E "$PATTERN")
 mds=$(printf "%s\n" "$all" | grep -E '\.md$' | grep -Ev "$MD_OK")
+fair=$(printf "%s\n" "$all" | grep -E '^outputs_fairness/' | grep -Ev '/(access|test_access|target_access)\.json$')
 big=$(git ls-files -z | xargs -0 -I{} sh -c '[ -f "{}" ] && [ $(stat -c %s "{}") -gt 5242880 ] && echo "{}"')
-for label in hits mds big; do
+for label in hits mds fair big; do
   v="${!label}"
   if [ -n "$v" ]; then
     fail=1
