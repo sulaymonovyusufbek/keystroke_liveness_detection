@@ -2,5 +2,33 @@
  "scored": [
   "2026-12-17T22:41:35"
  ],
- "plan_sha256": "8e265fb4919b43e9f2c237483f0c7a88cd715b0a17d42adecabe99a20edfaf46"
+ "plan_sha256": "8e265fb4919b43e9f2c237483f0c7a88cd715b0a17d42adecabe99a20edfaf46",
+ "cp12": [
+  {
+   "label": "CP12 robustness, extended training (pipeline dry run: original weights stand in for the extended ones)",
+   "time": "2026-12-27T12:20:09",
+   "note_sha256": "1b5d94129d6f0dd807875e54076285a2f94e63bf3760fe5cf39fed9f6545d0b6",
+   "sets": "L=15 Aalto test windows, neuroQWERTY / Tappy windows, A6, A4 test"
+  },
+  {
+   "label": "CP12 robustness, extended training (pipeline dry run: original weights stand in for the extended ones)",
+   "time": "2026-12-27T12:22:05",
+   "note_sha256": "1b5d94129d6f0dd807875e54076285a2f94e63bf3760fe5cf39fed9f6545d0b6",
+   "sets": "L=15 Aalto test windows, neuroQWERTY / Tappy windows, A6, A4 test"
+  },
+  {
+   "label": "CP12 robustness, extended training",
+   "time": "2026-12-27T20:04:07",
+   "note_sha256": "1b5d94129d6f0dd807875e54076285a2f94e63bf3760fe5cf39fed9f6545d0b6",
+   "sets": "L=15 Aalto test windows, neuroQWERTY / Tappy windows, A6, A4 test"
+  }
+ ],
+ "cp12_a6t": [
+  {
+   "label": "CP12 exploratory, A6-T",
+   "time": "2026-12-27T20:49:05",
+   "note_sha256": "1b5d94129d6f0dd807875e54076285a2f94e63bf3760fe5cf39fed9f6545d0b6",
+   "sets": "A6-T bot windows (L=15) built from neuroQWERTY / Tappy training-half PD windows, scored with the original models"
+  }
+ ]
 }
