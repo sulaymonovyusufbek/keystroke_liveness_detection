@@ -143,7 +143,8 @@ def tex(R: list[tuple]) -> str:
              "falls to the control FRR at $\\tau_5$. A6: bot built from the timing statistics of other PD patients; A4: Aalto "
              "test bot. Mitigations: (a) one global threshold; (b) scores normalised by the median of each user's first 5 windows; "
              "(c) threshold set separately on each population (controls by 2-fold cross-fitting); (d) decision on the median "
-             "score of 5 or 10 consecutive windows, gap = difference in the share of users rejected. Intervals: 20,000-replicate "
+             "score of 5 or 10 windows per user (windows drawn at random from each user's windows; bot windows grouped at random), "
+             "gap = difference in the share of users rejected. Intervals: 20,000-replicate "
              "user-cluster bootstrap, percentile unless marked BCa; Spearman $\\rho$: 1,000 replicates, as pre-specified. "
              "Aalto groups: age bands; ``50+'' merges 50--59 and 60+.}")
     L.append("\\end{small}")
