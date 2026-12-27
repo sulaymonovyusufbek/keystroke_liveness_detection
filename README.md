@@ -232,15 +232,17 @@ pytest -q tests_fairness
 ```
 
 **Pre-specified plans, hash records and deviation notes**
-- **Plans:** `docs/E1_ANALYSIS_PLAN.md` and `docs/E3_E4_ANALYSIS_PLAN.md`. Each was committed before the data it
-  covers were scored. Their SHA-256 hashes are in `CHANGELOG_fairness.md`, and the scoring and analysis scripts
-  re-check them before running.
-- **Deviation notes:** `docs/DEVIATIONS_AND_ROBUSTNESS.md` (CP10) and `deviations/CP11_two_way_bootstrap.md` (CP11).
-  Each was committed before its analysis, and its hash is checked by the script that runs it.
+- **Plans and deviation notes are not in this repository** (like every Markdown file except this README). The plans
+  are `docs/E1_ANALYSIS_PLAN.md` and `docs/E3_E4_ANALYSIS_PLAN.md`; the deviation notes are
+  `docs/DEVIATIONS_AND_ROBUSTNESS.md` (CP10) and `deviations/CP11_two_way_bootstrap.md` (CP11). Each was fixed
+  before the data or analysis it covers.
+- **Their SHA-256 hashes are in the code.** The scoring and analysis scripts (`e1_*`, `e3e4_*`, `cp10_*`,
+  `cp11_two_way.py`) re-check the hash before running and stop if the file is missing or different. To re-run them,
+  place the exact files at those paths.
+- **The two deviation notes** are included in the derived-outputs archive on Zenodo.
 - **Single-use access ledgers:** `outputs_fairness/**/test_access.json`, `target_access.json` and `access.json`.
-  They record when each held-out set was scored and the plan hash in force.
+  They record when each held-out set was scored and the SHA-256 of the plan in force.
 - **Freeze records of the baseline pipeline:** `docs/*_frozen_hashes.json` and `docs/*_prereg_hash.txt`.
-- **Running log:** `CHANGELOG_fairness.md` records every step, decision and deviation.
 
 **Licence**
 - **Code:** MIT, see `LICENSE`.

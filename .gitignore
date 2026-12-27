@@ -24,15 +24,7 @@ outputs/**/log_archive/
 *.md
 !README.md
 docs/manuscript/
-# fairness audit (2026-12-17): approved Markdown exceptions
-!CHANGELOG_fairness.md
-!results/E1_SUMMARY.md
-!docs/E1_ANALYSIS_PLAN.md
-!docs/E3_E4_ANALYSIS_PLAN.md
-!results/E3_E4_SUMMARY.md
-!docs/DEVIATIONS_AND_ROBUSTNESS.md
-!docs/PAPER_METHODS_EXTRACT.md
-!deviations/CP11_two_way_bootstrap.md
+# fairness audit: plans, deviation notes, changelog and summaries stay local (2026-12-27: no Markdown except README.md)
 # THMS reproduction outputs (fresh runs via the repro root; never written into outputs/)
 outputs_repro/
 # fairness-audit results (models, scores, tables); weights / data-derived files must never be published
