@@ -23,3 +23,16 @@ outputs/**/log_archive/
 # Markdown docs/reports are kept locally only; README.md is the only published .md (2026-10-14)
 *.md
 !README.md
+docs/manuscript/
+# fairness audit: plans, deviation notes, changelog and summaries stay local (2026-12-27: no Markdown except README.md)
+# THMS reproduction outputs (fresh runs via the repro root; never written into outputs/)
+outputs_repro/
+# fairness-audit results (models, scores, tables); weights / data-derived files must never be published
+outputs_fairness/**
+# ... except the single-use access ledgers (timestamps + plan SHA-256 only; the paper says they are archived, 2026-12-18)
+!outputs_fairness/**/
+!outputs_fairness/**/access.json
+!outputs_fairness/**/test_access.json
+!outputs_fairness/**/target_access.json
+# paper package (unpublished figures / tables / notes; backed up, never pushed)
+results/paper/

@@ -170,7 +170,92 @@ outputs/phase4/    Phase 4 tables
   - Phase 3c is post hoc.
   - D6 was pre-registered but designed after the main evaluation.
 
+## Fairness audit (neuroQWERTY, Tappy)
+
+The fairness audit (branch `fairness-audit`, tag `v4.1-paper`) asks whether the frozen detectors reject real
+people with Parkinson's disease (PD) more often than controls. It reuses the frozen Phase 1–4 pipeline unchanged.
+The new code is in `experiments/`, `core/`, `adapters/` and `tests_fairness/`, and the outputs go to
+`outputs_fairness/` (not published, see below).
+
+**What the experiments do**
+- **Reproduction (CP2):** the frozen pipeline is re-run from a clean copy, and its detectors are checked against the
+  frozen results.
+- **New detector variant D4-hand (CP5):** D4 with hand labels (left / right / space) instead of key codes, so that it
+  can score Tappy, which records hands only.
+- **Common windows (CP4, CP6):** neuroQWERTY and Tappy are converted to one schema and cut into windows of exactly
+  L = 10 / 15 / 25 / 47 keys. Thresholds τ5 / τ10 are set per L on Aalto validation windows. A clock-resolution
+  check covers coarse 15.625 ms timers.
+- **E1, false rejection by group:** user-averaged window false-rejection rate (FRR) of PD vs control users
+  (neuroQWERTY, Tappy) and of older vs younger Aalto users. It also reports FRR vs UPDRS-III, a
+  difference-in-differences test, and a decision rule based on 5 windows per user.
+- **E3, security–fairness trade-off:** how far τ5 must be loosened until PD users are rejected no more often than
+  controls, and how many bots are then accepted. The bots are the frozen A4 and a new mimicry bot A6, fitted on PD
+  users' timing statistics.
+- **E4, mitigations:** per-user calibration, population-specific thresholds and multi-window decisions. Each is
+  measured by both FRR and bot acceptance.
+- **Robustness, added after the results and labelled as such:** user-weighted calibration, 20,000-replicate and BCa
+  intervals, and permutation tests (CP10), plus a two-way cluster bootstrap for bot acceptance (CP11).
+
+**Download the PhysioNet datasets** (both are free, ODC-By 1.0):
+
+```bash
+python -I scripts/download_datasets.py            # neuroQWERTY (nqmitcsxpd 1.0.0) and Tappy (tappy 1.0.0)
+```
+
+The script downloads <https://physionet.org/content/nqmitcsxpd/1.0.0/> and
+<https://physionet.org/content/tappy/1.0.0/> into `~/kl/data/raw/<name>/`. It checks every file against PhysioNet's
+`SHA256SUMS.txt`, extracts the zip archives, and links them as `data/raw/nqmitcsxpd` and `data/raw/tappy`. The Aalto
+corpus is also needed, see [Data](#data).
+
+**Reproduction order** (`--mode quick` gives a smoke run; the scoring scripts refuse to score a held-out set twice,
+and `--allow-rerun` overrides this only for a fresh reproduction):
+
+```bash
+# 0. reproduce the frozen pipeline in a separate root: ~/kl/thms_repro_root = git archive of the frozen
+#    baseline commit fba4287, with its outputs/ linked to <repo>/outputs_repro/
+nohup experiments/thms_repro/run_stages.sh > outputs_repro/logs/driver.log 2>&1 &   # Phases 1-4 + CP2 check
+# 1. datasets in the common schema (CP4) and D4-hand (CP5, GPU)
+python scripts/cp4_build_datasets.py
+nohup experiments/run_d4_hand.sh > outputs_fairness/logs/run_d4_hand_full.driver.log 2>&1 &   # train + cp5_report
+# 2. windows, thresholds, timing resolution (CP6)
+python experiments/cp6_timing_resolution.py && python experiments/cp6_setup.py
+# 3. E1
+python experiments/e1_score_targets.py && python experiments/e1_analysis.py && python experiments/e1_tappy_age_check.py
+# 4. E3 / E4 (+ exploratory X1 / X2)
+python experiments/e3e4_score.py && python experiments/e3e4_analysis.py && python experiments/e3e4_exploratory.py
+# 5. robustness (CP10, CP11)
+python experiments/cp10_a6_describe.py && python experiments/cp10_robustness.py
+python experiments/cp11_two_way.py
+# 6. figures, tables and methods notes (written to results/paper/, local only)
+python experiments/cp9_paper_package.py && python experiments/cp11_table_s2.py
+pytest -q tests_fairness
+```
+
+**Pre-specified plans, hash records and deviation notes**
+- **Plans and deviation notes are not in this repository** (like every Markdown file except this README). The plans
+  are `docs/E1_ANALYSIS_PLAN.md` and `docs/E3_E4_ANALYSIS_PLAN.md`; the deviation notes are
+  `docs/DEVIATIONS_AND_ROBUSTNESS.md` (CP10) and `deviations/CP11_two_way_bootstrap.md` (CP11). Each was fixed
+  before the data or analysis it covers.
+- **Their SHA-256 hashes are in the code.** The scoring and analysis scripts (`e1_*`, `e3e4_*`, `cp10_*`,
+  `cp11_two_way.py`) re-check the hash before running and stop if the file is missing or different. To re-run them,
+  place the exact files at those paths.
+- **The two deviation notes** are included in the derived-outputs archive on Zenodo.
+- **Single-use access ledgers:** `outputs_fairness/**/test_access.json`, `target_access.json` and `access.json`.
+  They record when each held-out set was scored and the SHA-256 of the plan in force.
+- **Freeze records of the baseline pipeline:** `docs/*_frozen_hashes.json` and `docs/*_prereg_hash.txt`.
+
+**Licence**
+- **Code:** MIT, see `LICENSE`.
+- **Derived outputs** (window-level scores, thresholds, result tables, figures and notes): published on Zenodo under
+  CC BY-NC 4.0. The Aalto corpus may be used only for non-commercial research, with attribution, so the derived
+  data carry the same restriction.
+- **Not published:** raw keystroke data, anything that rebuilds keystrokes, model weights, and participant metadata
+  (UPDRS-III, age). Get these from the original datasets.
+- **Zenodo DOI:** to be added.
+
 ## Citation and licence
+
+The code in this repository is released under the MIT licence (`LICENSE`).
 
 If you use the data, cite:
 
